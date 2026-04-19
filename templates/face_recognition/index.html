@@ -1,0 +1,417 @@
+{% extends 'face_recognition/base.html' %}
+{% load static %}
+
+{% block title %}Home - Face Recognition System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .webcam-container {
+        position: relative;
+        width: 100%;
+        max-width: 640px;
+        margin: 0 auto;
+    }
+    
+    #webcam {
+        width: 100%;
+        background-color: #eee;
+        border-radius: 8px;
+    }
+    
+    .spinner-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 200px;
+    }
+    
+    .recognition-result {
+        border-left: 4px solid #0d6efd;
+        padding-left: 15px;
+        margin-bottom: 15px;
+    }
+    
+    .upload-box {
+        border: 2px dashed #ddd;
+        border-radius: 8px;
+        padding: 30px;
+        text-align: center;
+        background-color: #f9f9f9;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .upload-box:hover {
+        border-color: #0d6efd;
+        background-color: #f0f7ff;
+    }
+    
+    .result-card {
+        transition: all 0.3s;
+    }
+    
+    .result-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    
+    .confidence-bar {
+        height: 6px;
+        border-radius: 3px;
+        background-color: #e9ecef;
+        margin-top: 5px;
+    }
+    
+    .confidence-level {
+        height: 100%;
+        background-color: #0d6efd;
+        border-radius: 3px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h1 class="card-title text-center">Face Recognition System</h1>
+                <p class="card-text text-center text-muted">Upload an image or use your webcam to recognize faces</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <!-- Image Upload Section -->
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-upload me-2"></i>Upload Image</h5>
+            </div>
+            <div class="card-body">
+                <form id="uploadForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div id="uploadBox" class="upload-box mb-3">
+                        <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                        <h5>Drag & Drop or Click to Upload</h5>
+                        <p class="text-muted">Supported formats: JPG, PNG</p>
+                        <input type="file" id="imageInput" name="photo" class="d-none" accept="image/*">
+                    </div>
+                    
+                    <div id="preview-container" class="text-center mb-3 d-none">
+                        <img id="imagePreview" class="img-fluid rounded" alt="Preview">
+                        <button type="button" id="removeImage" class="btn btn-sm btn-outline-danger mt-2">
+                            <i class="fas fa-trash-alt me-1"></i>Remove
+                        </button>
+                    </div>
+                    
+                    <button type="submit" id="recognizeBtn" class="btn btn-primary w-100" disabled>
+                        <i class="fas fa-search me-1"></i>Recognize Face
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <!-- Webcam Section -->
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-camera me-2"></i>Use Webcam</h5>
+            </div>
+            <div class="card-body">
+                <div class="webcam-container mb-3">
+                    <video id="webcam" autoplay playsinline></video>
+                    <canvas id="canvas" class="d-none"></canvas>
+                </div>
+                
+                <div class="d-flex">
+                    <button id="startCamera" class="btn btn-outline-primary flex-grow-1 me-2">
+                        <i class="fas fa-video me-1"></i>Start Camera
+                    </button>
+                    <button id="captureImage" class="btn btn-primary flex-grow-1" disabled>
+                        <i class="fas fa-camera me-1"></i>Capture & Recognize
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Results Section -->
+<div class="row mt-2">
+    <div class="col-12">
+        <div class="card shadow-sm" id="resultsCard">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-list-ul me-2"></i>Recognition Results</h5>
+            </div>
+            <div class="card-body">
+                <div id="loadingResults" class="spinner-container d-none">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <span class="ms-2">Processing image...</span>
+                </div>
+                
+                <div id="errorMessage" class="alert alert-danger d-none" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span id="errorText"></span>
+                </div>
+                
+                <div id="noResults" class="text-center py-5 d-none">
+                    <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No faces recognized</h5>
+                    <p>Try another image or make sure the face is clearly visible</p>
+                </div>
+                
+                <div id="resultsContainer" class="d-none">
+                    <h5 class="mb-3">Recognized Faces:</h5>
+                    <div id="recognitionResults" class="row"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Variables
+        let video = document.getElementById('webcam');
+        let canvas = document.getElementById('canvas');
+        let context = canvas.getContext('2d');
+        let streaming = false;
+        let stream = null;
+        
+        // Upload image preview
+        const uploadBox = document.getElementById('uploadBox');
+        const imageInput = document.getElementById('imageInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewContainer = document.getElementById('preview-container');
+        const removeImageBtn = document.getElementById('removeImage');
+        const recognizeBtn = document.getElementById('recognizeBtn');
+        
+        // Click on upload box to trigger file input
+        uploadBox.addEventListener('click', function() {
+            imageInput.click();
+        });
+        
+        // Drag and drop functionality
+        uploadBox.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadBox.classList.add('border-primary');
+        });
+        
+        uploadBox.addEventListener('dragleave', function() {
+            uploadBox.classList.remove('border-primary');
+        });
+        
+        uploadBox.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadBox.classList.remove('border-primary');
+            
+            if (e.dataTransfer.files.length) {
+                imageInput.files = e.dataTransfer.files;
+                handleImageSelect();
+            }
+        });
+        
+        // Handle image selection
+        imageInput.addEventListener('change', handleImageSelect);
+        
+        function handleImageSelect() {
+            if (imageInput.files && imageInput.files[0]) {
+                const file = imageInput.files[0];
+                
+                // Check if file is an image
+                if (!file.type.match('image.*')) {
+                    showError('Please select an image file (JPG, PNG)');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    imagePreview.src = e.target.result;
+                    uploadBox.classList.add('d-none');
+                    previewContainer.classList.remove('d-none');
+                    recognizeBtn.disabled = false;
+                }
+                
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        // Remove selected image
+        removeImageBtn.addEventListener('click', function() {
+            imageInput.value = '';
+            previewContainer.classList.add('d-none');
+            uploadBox.classList.remove('d-none');
+            recognizeBtn.disabled = true;
+        });
+        
+        // Start camera
+        $('#startCamera').click(function() {
+            if (streaming) {
+                stopCamera();
+                $(this).html('<i class="fas fa-video me-1"></i>Start Camera');
+                $('#captureImage').prop('disabled', true);
+            } else {
+                startCamera();
+                $(this).html('<i class="fas fa-video-slash me-1"></i>Stop Camera');
+            }
+        });
+        
+        function startCamera() {
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: true })
+                    .then(function(s) {
+                        stream = s;
+                        video.srcObject = stream;
+                        video.play();
+                    })
+                    .catch(function(err) {
+                        showError('Error accessing webcam: ' + err.message);
+                    });
+            } else {
+                showError('Webcam access not supported in this browser');
+            }
+        }
+        
+        video.addEventListener('canplay', function() {
+            if (!streaming) {
+                // Set canvas size to match video
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                
+                streaming = true;
+                $('#captureImage').prop('disabled', false);
+            }
+        });
+        
+        function stopCamera() {
+            if (streaming && stream) {
+                stream.getTracks().forEach(function(track) {
+                    track.stop();
+                });
+                streaming = false;
+                video.srcObject = null;
+            }
+        }
+        
+        // Capture image from webcam
+        $('#captureImage').click(function() {
+            if (streaming) {
+                // Draw current video frame to canvas
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                // Convert canvas to blob
+                canvas.toBlob(function(blob) {
+                    // Create FormData and append the blob
+                    const formData = new FormData();
+                    formData.append('photo', blob, 'webcam.jpg');
+                    
+                    // Process image for face recognition
+                    processImage(formData);
+                }, 'image/jpeg');
+            }
+        });
+        
+        // Process uploaded image
+        $('#uploadForm').submit(function(e) {
+            e.preventDefault();
+            
+            if (imageInput.files && imageInput.files[0]) {
+                const formData = new FormData(this);
+                processImage(formData);
+            }
+        });
+        
+        // Process image with face recognition API
+        function processImage(formData) {
+            // Show loading state
+            $('#loadingResults').removeClass('d-none');
+            $('#errorMessage').addClass('d-none');
+            $('#noResults').addClass('d-none');
+            $('#resultsContainer').addClass('d-none');
+            
+            // Send AJAX request to the face recognition API
+            $.ajax({
+                url: '{% url "face_recognition_api" %}',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    $('#loadingResults').addClass('d-none');
+                    
+                    if (response.success) {
+                        if (response.recognized_persons.length > 0) {
+                            displayResults(response.recognized_persons);
+                        } else {
+                            $('#noResults').removeClass('d-none');
+                        }
+                    } else {
+                        showError(response.error || 'Error processing image');
+                    }
+                },
+                error: function() {
+                    $('#loadingResults').addClass('d-none');
+                    showError('Server error. Please try again later.');
+                }
+            });
+        }
+        
+        // Display recognition results
+        function displayResults(persons) {
+            const resultsContainer = $('#recognitionResults');
+            resultsContainer.empty();
+            
+            persons.forEach(function(person) {
+                // Calculate confidence percentage
+                const confidencePercent = Math.round(person.confidence * 100);
+                
+                // Create result card
+                const resultCard = `
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="card result-card">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <i class="fas fa-user-check text-success me-2"></i>${person.name}
+                                </h5>
+                                <p class="card-text">
+                                    <strong>Confidence:</strong> ${confidencePercent}%
+                                </p>
+                                <div class="confidence-bar">
+                                    <div class="confidence-level" style="width: ${confidencePercent}%"></div>
+                                </div>
+                                <a href="/persons/" class="btn btn-sm btn-outline-primary mt-3">
+                                    <i class="fas fa-info-circle me-1"></i>View Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                resultsContainer.append(resultCard);
+            });
+            
+            $('#resultsContainer').removeClass('d-none');
+        }
+        
+        // Show error message
+        function showError(message) {
+            $('#errorText').text(message);
+            $('#errorMessage').removeClass('d-none');
+        }
+        
+        // Clean up on page unload
+        $(window).on('beforeunload', function() {
+            stopCamera();
+        });
+    });
+</script>
+{% endblock %}
+

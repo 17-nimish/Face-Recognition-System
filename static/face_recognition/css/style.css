@@ -1,0 +1,205 @@
+/* 
+ * Face Recognition System - Custom Styles
+ * Custom styles for face recognition application
+ */
+
+/* General Styles */
+body {
+    background-color: #f8f9fa;
+}
+
+.page-container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.content-wrapper {
+    flex: 1;
+}
+
+/* Card Animations and Effects */
+.hover-card {
+    transition: all 0.3s ease;
+    border: 1px solid rgba(0,0,0,0.1);
+}
+
+.hover-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    border-color: #0d6efd;
+}
+
+/* Image Container Styles */
+.image-preview-container {
+    max-width: 100%;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 8px;
+    background-color: #f0f0f0;
+}
+
+.webcam-container {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+}
+
+#webcam {
+    width: 100%;
+    background-color: #eee;
+    border-radius: 8px;
+}
+
+/* Face Detection Results */
+.result-box {
+    border-left: 4px solid #0d6efd;
+    padding: 15px;
+    margin-bottom: 15px;
+    background-color: #f8f9fa;
+    border-radius: 0 4px 4px 0;
+    transition: all 0.3s ease;
+}
+
+.result-box:hover {
+    background-color: #e9f0fd;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+}
+
+.confidence-bar {
+    height: 6px;
+    border-radius: 3px;
+    background-color: #e9ecef;
+    margin-top: 5px;
+}
+
+.confidence-level {
+    height: 100%;
+    background-color: #0d6efd;
+    border-radius: 3px;
+}
+
+/* Custom Button Styles */
+.btn-custom-primary {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: white;
+    transition: all 0.3s ease;
+}
+
+.btn-custom-primary:hover {
+    background-color: #0b5ed7;
+    border-color: #0b5ed7;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.btn-circle {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 40px;
+}
+
+/* Upload Box */
+.upload-box {
+    border: 2px dashed #ddd;
+    border-radius: 8px;
+    padding: 30px;
+    text-align: center;
+    background-color: #f9f9f9;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.upload-box:hover {
+    border-color: #0d6efd;
+    background-color: #f0f7ff;
+}
+
+/* Loading States */
+.spinner-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 200px;
+}
+
+/* Person Display */
+.person-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    height: 100%;
+}
+
+.person-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+.person-image {
+    height: 200px;
+    object-fit: cover;
+    object-position: center;
+    border-bottom: 1px solid #eee;
+}
+
+/* Empty State Styling */
+.empty-state {
+    padding: 60px 20px;
+    text-align: center;
+}
+
+/* Form Styling */
+.required-field::after {
+    content: '*';
+    color: red;
+    margin-left: 4px;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .person-image {
+        height: 150px;
+    }
+    
+    .upload-box {
+        padding: 15px;
+    }
+    
+    .btn-circle {
+        width: 36px;
+        height: 36px;
+        line-height: 36px;
+    }
+}
+
+/* Delete Confirmation Styling */
+.delete-warning {
+    background-color: #fff5f5;
+    border-left: 4px solid #dc3545;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Animation Keyframes */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.slide-up {
+    animation: slideUp 0.5s ease-out;
+}
+

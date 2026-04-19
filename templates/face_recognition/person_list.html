@@ -1,0 +1,96 @@
+{% extends 'face_recognition/base.html' %}
+{% load static %}
+
+{% block title %}Registered Faces - Face Recognition System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .person-card {
+        transition: all 0.3s;
+        height: 100%;
+    }
+    
+    .person-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    
+    .person-image {
+        height: 200px;
+        object-fit: cover;
+        object-position: center;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .btn-circle {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        padding: 0;
+        line-height: 36px;
+        text-align: center;
+    }
+    
+    .empty-state {
+        padding: 60px 20px;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4 align-items-center">
+    <div class="col-md-6">
+        <h2 class="mb-0"><i class="fas fa-users me-2"></i>Registered Faces</h2>
+        <p class="text-muted">Manage registered people for face recognition</p>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{% url 'person_add' %}" class="btn btn-primary">
+            <i class="fas fa-user-plus me-1"></i> Add New Person
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    {% if persons %}
+        {% for person in persons %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card person-card shadow-sm">
+                    <img src="{{ person.photo.url }}" class="card-img-top person-image" alt="{{ person.name }}">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ person.name }}</h5>
+                        <p class="card-text text-muted">
+                            <small>
+                                <i class="far fa-calendar-alt me-1"></i>
+                                Added: {{ person.created_at|date:"F d, Y" }}
+                            </small>
+                        </p>
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-between">
+                        <a href="{% url 'person_delete' person.id %}" class="btn btn-outline-danger btn-sm">
+                            <i class="fas fa-trash-alt me-1"></i> Delete
+                        </a>
+                        <a href="{% url 'home' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-camera me-1"></i> Recognize
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body empty-state">
+                    <i class="fas fa-users fa-4x text-muted mb-3"></i>
+                    <h3 class="text-muted">No Faces Registered</h3>
+                    <p>Start by adding a person to the face recognition system</p>
+                    <a href="{% url 'person_add' %}" class="btn btn-primary mt-2">
+                        <i class="fas fa-user-plus me-1"></i> Add New Person
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+

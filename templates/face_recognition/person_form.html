@@ -1,0 +1,182 @@
+{% extends 'face_recognition/base.html' %}
+{% load static %}
+
+{% block title %}Add New Person - Face Recognition System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .preview-container {
+        max-width: 300px;
+        margin: 0 auto;
+    }
+    
+    .image-preview {
+        width: 100%;
+        height: 300px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        background-color: #f8f9fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    
+    .image-preview img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+    
+    .upload-placeholder {
+        text-align: center;
+        padding: 20px;
+    }
+    
+    .form-card {
+        transition: all 0.3s;
+    }
+    
+    .form-card:hover {
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    
+    .required-field::after {
+        content: '*';
+        color: red;
+        margin-left: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="fas fa-user-plus me-2"></i>Add New Person</h2>
+        <p class="text-muted">Register a new person for face recognition</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card form-card shadow-sm">
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" id="personForm" novalidate>
+                    {% csrf_token %}
+                    
+                    {% if form.errors %}
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <strong>Please correct the following errors:</strong>
+                            <ul class="mb-0 mt-2">
+                                {% for field in form %}
+                                    {% for error in field.errors %}
+                                        <li>{{ field.label }}: {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.name.id_for_label }}" class="form-label required-field">Name</label>
+                                {{ form.name }}
+                                <div class="form-text">Enter the person's full name</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.photo.id_for_label }}" class="form-label required-field">Photo</label>
+                                <input type="file" class="form-control" id="id_photo_input" accept="image/*" required>
+                                <div class="d-none">
+                                    {{ form.photo }}
+                                </div>
+                                <div class="form-text">Upload a clear photo of the person's face. The image should have good lighting and the face should be clearly visible.</div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="preview-container">
+                                <p class="fw-bold mb-2">Image Preview</p>
+                                <div class="image-preview mb-3" id="imagePreview">
+                                    <div class="upload-placeholder" id="uploadPlaceholder">
+                                        <i class="fas fa-camera fa-3x text-muted mb-3"></i>
+                                        <p class="mb-0">Image preview will appear here</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <a href="{% url 'person_list' %}" class="btn btn-outline-secondary me-md-2">
+                            <i class="fas fa-times me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <i class="fas fa-save me-1"></i>Save Person
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        const photoInput = document.getElementById('id_photo_input');
+        const actualPhotoInput = document.getElementById('id_photo');
+        const imagePreview = document.getElementById('imagePreview');
+        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+        const form = document.getElementById('personForm');
+        const submitBtn = document.getElementById('submitBtn');
+        
+        // Handle file selection
+        photoInput.addEventListener('change', function() {
+            if (photoInput.files && photoInput.files[0]) {
+                const file = photoInput.files[0];
+                
+                // Create FileList object for the hidden input
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                actualPhotoInput.files = dataTransfer.files;
+                
+                // Display preview
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Remove placeholder and show image
+                    uploadPlaceholder.classList.add('d-none');
+                    
+                    // Check if preview image already exists
+                    let previewImg = imagePreview.querySelector('img');
+                    if (!previewImg) {
+                        previewImg = document.createElement('img');
+                        imagePreview.appendChild(previewImg);
+                    }
+                    
+                    previewImg.src = e.target.result;
+                };
+                
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // Form validation
+        form.addEventListener('submit', function(e) {
+            if (!form.checkValidity()) {
+                e.preventDefault();
+                e.stopPropagation();
+            } else {
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving...';
+                submitBtn.disabled = true;
+            }
+            
+            form.classList.add('was-validated');
+        });
+    });
+</script>
+{% endblock %}
+
